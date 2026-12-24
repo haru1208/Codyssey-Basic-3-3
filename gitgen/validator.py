@@ -10,7 +10,7 @@ PR_TITLE_MAX = 80
 PR_SECTIONS = ["Why", "What", "How to Test"]
 PLACEHOLDER = "- (직접 작성해 주세요)"
 
-TITLE_PATTERN = re.compile(r"(feat|fix|docs|test|refactor|chore)(\([^)]+\))?!?: ?\S")
+TITLE_PATTERN = re.compile(r"(feat|fix|docs|style|test|refactor|chore)(\([^)]+\))?!?: ?\S")
 SECTION_PATTERN = re.compile(
     r"[#*\s]*(why|what|how to test)\s*(\([^)]*\))?[\s:*]*", re.IGNORECASE
 )
