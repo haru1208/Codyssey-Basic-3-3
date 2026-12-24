@@ -2,21 +2,32 @@
 
 import unittest
 
-from gitgen.prompts import RULES, build_prompt
+from gitgen.prompts import DEFAULT_STYLES, build_prompt, build_rules
 
 
-class RulesTest(unittest.TestCase):
+class BuildRulesTest(unittest.TestCase):
     def test_commit_rules(self):
-        """커밋 규칙에 제목 길이 제한이 들어 있다."""
-        self.assertIn("50자", RULES["commit"])
-        self.assertIn("72자", RULES["commit"])
-        self.assertNotIn("## Why", RULES["commit"])
+        """커밋 규칙에 제목 길이 제한과 기본 스타일이 들어 있다."""
+        rules = build_rules("commit")
+        for text in ("50자", "72자", "한국어로 쓴다"):
+            with self.subTest(text=text):
+                self.assertIn(text, rules)
+        self.assertNotIn("## Why", rules)
 
     def test_pr_rules(self):
         """PR 규칙에 제목 길이 제한과 필수 제목 세 개가 들어 있다."""
+        rules = build_rules("pr")
         for text in ("80자", "## Why", "## What", "## How to Test"):
             with self.subTest(text=text):
-                self.assertIn(text, RULES["pr"])
+                self.assertIn(text, rules)
+
+    def test_convention_replaces_style(self):
+        """컨벤션이 있으면 기본 스타일 대신 넣고, 길이 제한은 남긴다."""
+        rules = build_rules("commit", "- 영어로 쓴다.\n")
+        self.assertIn("72자", rules)
+        self.assertNotIn(DEFAULT_STYLES["commit"], rules)
+        self.assertNotIn("한국어로 쓴다", rules)
+        self.assertTrue(rules.endswith("- 영어로 쓴다.\n"))
 
 
 class BuildPromptTest(unittest.TestCase):
