@@ -5,6 +5,7 @@ import json
 import os
 import unittest
 import urllib.error
+from email.message import Message
 from unittest.mock import patch
 
 from gitgen.ai_client import AIError, ask_ai
@@ -59,7 +60,7 @@ class AskAITest(unittest.TestCase):
             with self.subTest(text=text):
                 detail = io.BytesIO(text.encode("utf-8"))
                 urlopen.side_effect = urllib.error.HTTPError(
-                    "url", 429, "", {}, detail
+                    "url", 429, "", Message(), detail
                 )
                 with self.assertRaisesRegex(AIError, "(?s)429.*quota exceeded"):
                     ask_ai("질문")
