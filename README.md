@@ -247,7 +247,7 @@ AI에게는 두 가지를 나누어 보냅니다.
 
 ### 5-1. 모델
 
-처음에는 이전 미션에서 쓴 `gemini-3.8-flash`를 쓰려고 했습니다. 그런데 공식 문서를 보니 이 모델은 `temperature` 값을 보내도 무시합니다. 이번 미션은 이 값을 바꿀 수 있어야 해서, 무시하는 모델 목록에 없고 무료로 쓸 수 있는 `gemini-3.1-flash-lite`를 골랐습니다.
+처음에는 이전 미션에서 쓴 `gemini-3.8-flash`를 쓰려고 했습니다. 그런데 [구글의 Gemini 개발자 문서](https://aistudio.google.com/docs/troubleshooting)를 보니 이 모델은 `temperature` 값을 보내도 무시합니다. 이번 미션은 이 값을 바꿀 수 있어야 해서, 무시하는 모델 목록에 없고 무료로 쓸 수 있는 `gemini-3.1-flash-lite`를 골랐습니다.
 
 ### 5-2. temperature
 
