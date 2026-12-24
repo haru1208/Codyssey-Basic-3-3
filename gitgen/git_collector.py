@@ -16,6 +16,7 @@ class GitChanges:
     branch: str
     files: list[str]
     diff: str
+    scope: str  # 어떤 변경을 모았는지 알려 주는 글
 
 
 def run_git(args, ok_codes=(0,)):
@@ -37,54 +38,71 @@ def run_git(args, ok_codes=(0,)):
 
 
 def parse_status(text):
-    """git status 결과를 브랜치 이름, 파일 목록, 새 파일 목록으로 나눈다."""
+    """git status 결과를 브랜치 이름과 (상태 표시, 파일 이름) 목록으로 나눈다."""
     branch = ""
-    files = []
-    new_files = []
+    entries = []
     items = iter(text.split("\0"))
 
     for item in items:
         if not item:
             continue
         if item.startswith("## "):
-            branch = item[3:].split("...")[0]
+            branch = item[3:].split("...")[0].removeprefix("No commits yet on ")
             continue
 
         code, path = item[:2], item[3:]
-        files.append(path)
-        if code == "??":
-            new_files.append(path)
+        entries.append((code, path))
         if "R" in code or "C" in code:
             next(items, None)  # 이름이 바뀐 파일은 옛 이름이 뒤따라오므로 건너뛴다.
 
-    return branch, files, new_files
+    return branch, entries
 
 
 def collect_changes():
-    """현재 폴더의 Git 변경 사항을 모두 모은다."""
+    """아직 커밋하지 않은 변경 사항을 모은다."""
     if not Path(".git").exists():
         raise GitError("Git 프로젝트의 맨 위 폴더에서 실행해 주세요.")
 
     status = run_git(
         ["status", "--porcelain", "--branch", "--untracked-files=all", "-z"]
     )
-    branch, files, new_files = parse_status(status)
+    branch, entries = parse_status(status)
 
-    no_commits = "No commits yet on "
-    if branch.startswith(no_commits):
-        branch = branch.removeprefix(no_commits)
-        diffs = [run_git(["diff", "--cached"]), run_git(["diff"])]
-    else:
-        diffs = [run_git(["diff", "HEAD"])]
+    # git add로 담은 것이 있으면 그것만 커밋되므로, 담은 변경만 모은다.
+    staged = [path for code, path in entries if code[0] not in " ?"]
+    if staged:
+        diff = run_git(["diff", "--cached"])
+        return GitChanges(branch, staged, diff, "git add로 담은 변경")
 
     # git diff는 새 파일을 보여 주지 않으므로, 빈 파일과 비교해서 내용을 얻는다.
     # --no-index는 차이가 있으면 1을 돌려주므로 1도 정상으로 본다.
-    for path in new_files:
-        diffs.append(
-            run_git(["diff", "--no-index", "--", "/dev/null", path], ok_codes=(0, 1))
-        )
+    diff = run_git(["diff"])
+    for code, path in entries:
+        if code == "??":
+            diff += run_git(
+                ["diff", "--no-index", "--", "/dev/null", path], ok_codes=(0, 1)
+            )
+    files = [path for _, path in entries]
+    return GitChanges(branch, files, diff, "커밋하지 않은 모든 변경")
 
-    return GitChanges(branch=branch, files=files, diff="".join(diffs))
+
+def collect_branch_changes(base):
+    """기준 브랜치에서 갈라진 뒤 커밋한 변경을 모은다."""
+    changes = collect_changes()
+    committed = f"{base}...HEAD"
+    try:
+        names = run_git(["diff", "--name-only", "-z", committed])
+    except GitError as error:
+        raise GitError(
+            f"기준 브랜치 '{base}'와 비교하지 못했습니다. "
+            "--base 옵션으로 브랜치 이름을 알려 주세요."
+        ) from error
+
+    if not names:  # 커밋한 것이 없으면, 아직 커밋하지 않은 변경을 쓴다.
+        return changes
+    files = [name for name in names.split("\0") if name]
+    diff = run_git(["diff", committed])
+    return GitChanges(changes.branch, files, diff, f"{base} 이후 커밋한 변경")
 
 
 if __name__ == "__main__":
@@ -97,6 +115,7 @@ if __name__ == "__main__":
         print("[INFO] 변경 사항이 없습니다.")
     else:
         print(f"[INFO] 현재 브랜치: {changes.branch}")
+        print(f"[INFO] 모은 범위: {changes.scope}")
         print(f"[INFO] Git status 수집 완료: {len(changes.files)}개 파일 변경 감지")
         for name in changes.files:
             print(f"  - {name}")
