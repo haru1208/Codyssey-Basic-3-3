@@ -3,7 +3,9 @@
 import contextlib
 import io
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import main
@@ -89,6 +91,15 @@ class MainTest(unittest.TestCase):
         self.assertIn("[WARN]", output)
         self.assertIn("haru@example.com", self.ask_ai.call_args.args[0])
 
+    def test_convention(self):
+        """컨벤션 파일의 내용을 AI에게 줄 규칙에 넣는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "team.md"
+            path.write_text("- 영어로 쓴다.", encoding="utf-8")
+            output = self.run_main("commit", "--convention", str(path))
+        self.assertIn("팀 컨벤션 적용", output)
+        self.assertIn("- 영어로 쓴다.", self.ask_ai.call_args.kwargs["system"])
+
     def test_errors_are_shown(self):
         """키가 없거나 AI 호출이 실패하면 이유를 알려 준다."""
         self.ask_ai.side_effect = AIError("연결 실패")
@@ -100,7 +111,11 @@ class MainTest(unittest.TestCase):
 
     def test_wrong_option(self):
         """범위를 벗어난 값은 받지 않는다."""
-        for option, value in (("--temperature", "3"), ("--max-lines", "0")):
+        for option, value in (
+            ("--temperature", "3"),
+            ("--max-lines", "0"),
+            ("--convention", "no-such-file.md"),
+        ):
             with self.subTest(option=option):
                 with contextlib.redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit):

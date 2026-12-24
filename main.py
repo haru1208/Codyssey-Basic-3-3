@@ -3,6 +3,7 @@
 import argparse
 import io
 import sys
+from pathlib import Path
 
 from gitgen.ai_client import (
     DEFAULT_MAX_TOKENS,
@@ -13,7 +14,7 @@ from gitgen.ai_client import (
     get_api_key,
 )
 from gitgen.git_collector import GitError, collect_branch_changes, collect_changes
-from gitgen.prompts import RULES, build_prompt
+from gitgen.prompts import build_prompt, build_rules
 from gitgen.safety import MAX_FILES, MAX_LINES, make_safe, mask_secrets
 from gitgen.validator import check_commit, check_pr
 
@@ -34,6 +35,16 @@ def temperature_value(text):
     return number
 
 
+def read_convention(text):
+    """팀 컨벤션 파일의 내용을 읽는다."""
+    try:
+        return Path(text).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as error:
+        raise argparse.ArgumentTypeError(
+            f"컨벤션 파일을 읽지 못했습니다: {text}"
+        ) from error
+
+
 def read_options(argv=None):
     """터미널에 적은 명령어와 옵션을 읽는다."""
     common = argparse.ArgumentParser(add_help=False)
@@ -51,6 +62,12 @@ def read_options(argv=None):
         help="답의 최대 길이",
     )
     common.add_argument("--reason", default="", help="AI에게 알려 줄 변경 이유")
+    common.add_argument(
+        "--convention",
+        type=read_convention,
+        metavar="FILE",
+        help="팀의 작성 규칙을 적은 파일",
+    )
     common.add_argument(
         "--safe-mode",
         action=argparse.BooleanOptionalAction,
@@ -154,10 +171,12 @@ def run(options):
 
     get_api_key()  # 키가 없으면 여기서 바로 알려 준다.
     prompt = prepare_prompt(changes, options)
+    if options.convention:
+        print("[INFO] 팀 컨벤션 적용")
     print(f"[INFO] AI API 요청 중... (모델: {options.model})")
     answer = ask_ai(
         prompt,
-        system=RULES[options.command],
+        system=build_rules(options.command, options.convention),
         model=options.model,
         temperature=options.temperature,
         max_tokens=options.max_tokens,
