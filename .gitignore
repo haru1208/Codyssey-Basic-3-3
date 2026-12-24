@@ -1,0 +1,16 @@
+# API 키와 비밀 정보
+.env
+.env.*
+!.env.example
+*.pem
+
+# Python이 자동으로 만드는 파일
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# 내 컴퓨터에서만 쓰는 파일
+CLAUDE.md
+.claude/
+.vscode/
