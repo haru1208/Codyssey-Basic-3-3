@@ -91,6 +91,16 @@ class MainTest(unittest.TestCase):
         self.assertIn("[WARN]", output)
         self.assertIn("haru@example.com", self.ask_ai.call_args.args[0])
 
+    def test_dry_run(self):
+        """미리 보기는 키가 없어도 되고, AI를 부르지 않는다."""
+        with patch.dict(os.environ, {"AI_API_KEY": ""}):
+            safe = self.run_main("commit", "--dry-run")
+            unsafe = self.run_main("commit", "--dry-run", "--no-safe-mode")
+        self.ask_ai.assert_not_called()
+        self.assertIn("[EMAIL]", safe)
+        self.assertNotIn("haru@example.com", safe)
+        self.assertIn("haru@example.com", unsafe)
+
     def test_convention(self):
         """컨벤션 파일의 내용을 AI에게 줄 규칙에 넣는다."""
         with tempfile.TemporaryDirectory() as folder:

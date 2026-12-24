@@ -86,6 +86,11 @@ def read_options(argv=None):
         default=MAX_LINES,
         help="안전 모드에서 보낼 최대 줄 수",
     )
+    common.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="AI를 부르지 않고, 보낼 내용만 미리 보기",
+    )
 
     parser = argparse.ArgumentParser(
         description="Git 변경 내용으로 커밋 메시지와 PR 초안을 만듭니다."
@@ -169,8 +174,13 @@ def run(options):
     print(f"[INFO] Git status 수집 완료: {len(changes.files)}개 파일 변경 감지")
     print(f"[INFO] Git diff 수집 완료: {len(changes.diff.splitlines())}줄")
 
-    get_api_key()  # 키가 없으면 여기서 바로 알려 준다.
     prompt = prepare_prompt(changes, options)
+    if options.dry_run:
+        print(f"\n--- AI에게 보낼 내용 ---\n{prompt}\n----------------------")
+        print("\n[INFO] 미리 보기입니다. AI API를 호출하지 않았습니다.")
+        return
+
+    get_api_key()  # 키가 없으면 여기서 바로 알려 준다.
     if options.convention:
         print("[INFO] 팀 컨벤션 적용")
     print(f"[INFO] AI API 요청 중... (모델: {options.model})")
