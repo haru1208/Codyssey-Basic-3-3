@@ -60,6 +60,10 @@ class CheckCommitTest(unittest.TestCase):
         self.assertEqual(draft.title, "인사말 추가")
         self.assertIn("종류", draft.notes[0])
 
+    def test_style_type(self):
+        """팀 컨벤션에 있는 style도 올바른 종류로 받아들인다."""
+        self.assertEqual(check_commit("style: apply maple theme").notes, [])
+
 
 class CheckPrTest(unittest.TestCase):
     def test_good_pr_is_kept(self):
